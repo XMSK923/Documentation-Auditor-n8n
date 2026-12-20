@@ -1,0 +1,222 @@
+{
+  "project": {
+    "source_file": "sample.py",
+    "documentation_file": "sample.md"
+  },
+  "summary": {
+    "source_functions": 0,
+    "source_methods": 4,
+    "source_classes": 1,
+    "documented_functions": 3,
+    "total_findings": 2,
+    "errors": 1,
+    "warnings": 1
+  },
+  "source_analysis": {
+    "module_docstring": "Shopping cart management module.",
+    "functions": [],
+    "classes": [
+      {
+        "name": "ShoppingCart",
+        "docstring": null,
+        "methods": [
+          {
+            "name": "__init__",
+            "parameters": [
+              {
+                "name": "self",
+                "type": null,
+                "default": null,
+                "required": true
+              }
+            ],
+            "returns": [],
+            "return_details": [],
+            "return_type": null,
+            "docstring": null,
+            "line": 6,
+            "end_line": 7
+          },
+          {
+            "name": "add_item",
+            "parameters": [
+              {
+                "name": "self",
+                "type": null,
+                "default": null,
+                "required": true
+              },
+              {
+                "name": "item",
+                "type": null,
+                "default": null,
+                "required": true
+              },
+              {
+                "name": "quantity",
+                "type": null,
+                "default": null,
+                "required": true
+              },
+              {
+                "name": "price",
+                "type": null,
+                "default": null,
+                "required": true
+              }
+            ],
+            "returns": [],
+            "return_details": [],
+            "return_type": null,
+            "docstring": "Add an item to the shopping cart.",
+            "line": 9,
+            "end_line": 15
+          },
+          {
+            "name": "calculate_total",
+            "parameters": [
+              {
+                "name": "self",
+                "type": null,
+                "default": null,
+                "required": true
+              }
+            ],
+            "returns": [
+              "sum((entry['quantity'] * entry['price'] for entry in self.items))"
+            ],
+            "return_details": [
+              {
+                "expression": "sum((entry['quantity'] * entry['price'] for entry in self.items))",
+                "line": 18,
+                "kind": "function_call"
+              }
+            ],
+            "return_type": null,
+            "docstring": null,
+            "line": 17,
+            "end_line": 21
+          },
+          {
+            "name": "clear_cart",
+            "parameters": [
+              {
+                "name": "self",
+                "type": null,
+                "default": null,
+                "required": true
+              }
+            ],
+            "returns": [
+              "True"
+            ],
+            "return_details": [
+              {
+                "expression": "True",
+                "line": 25,
+                "kind": "literal"
+              }
+            ],
+            "return_type": null,
+            "docstring": null,
+            "line": 23,
+            "end_line": 25
+          }
+        ],
+        "line": 5,
+        "end_line": 25
+      }
+    ],
+    "imports": [],
+    "duplicate_definitions": []
+  },
+  "documentation_analysis": {
+    "sections": [
+      {
+        "level": 1,
+        "title": "Shopping Cart",
+        "line": 2,
+        "content": "A module for managing shopping carts."
+      },
+      {
+        "level": 2,
+        "title": "add_item()",
+        "line": 6,
+        "content": "Adds an item to the cart.\n\nParameters:\n- item: The item to add.\n- quantity: Number of items.\n- discount: Discount percentage."
+      },
+      {
+        "level": 2,
+        "title": "calculate_total()",
+        "line": 15,
+        "content": "Calculates the total cost of all items.\n\nReturns:\n- The total purchase cost."
+      },
+      {
+        "level": 2,
+        "title": "clear_cart()",
+        "line": 22,
+        "content": "Clears all items from the cart.\n\nReturns:\n- Nothing."
+      }
+    ],
+    "functions": [
+      {
+        "name": "add_item",
+        "description": "Adds an item to the cart.",
+        "parameters": [
+          {
+            "name": "item",
+            "description": "The item to add."
+          },
+          {
+            "name": "quantity",
+            "description": "Number of items."
+          },
+          {
+            "name": "discount",
+            "description": "Discount percentage."
+          }
+        ],
+        "returns": null,
+        "line": 6
+      },
+      {
+        "name": "calculate_total",
+        "description": "Calculates the total cost of all items.",
+        "parameters": [],
+        "returns": "- The total purchase cost.",
+        "line": 15
+      },
+      {
+        "name": "clear_cart",
+        "description": "Clears all items from the cart.",
+        "parameters": [],
+        "returns": "- Nothing.",
+        "line": 22
+      }
+    ],
+    "section_count": 4,
+    "function_count": 3
+  },
+  "comparison": {
+    "finding_count": 2,
+    "findings": [
+      {
+        "category": "incorrect_parameter",
+        "severity": "error",
+        "function": "add_item",
+        "parameter": "discount",
+        "message": "Parameter 'discount' is documented for 'add_item' but does not exist in the source code.",
+        "documentation_line": 6,
+        "source_line": 9
+      },
+      {
+        "category": "missing_parameter_documentation",
+        "severity": "warning",
+        "function": "add_item",
+        "parameter": "price",
+        "message": "Parameter 'price' exists in 'add_item' but is not documented.",
+        "documentation_line": 6,
+        "source_line": 9
+      }
+    ]
+  }
+}
