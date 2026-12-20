@@ -1,0 +1,240 @@
+{
+  "name": "Documentation Auditor",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7f90bba3-e4fb-436f-b550-898a11be8d55",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c9a44df0-c94f-4b50-aba0-c209ca06c135",
+              "name": "projectName",
+              "value": "Documentation Auditor Test",
+              "type": "string"
+            },
+            {
+              "id": "42b2bcac-5ae8-4fc0-a4a7-fa2e870b3c16",
+              "name": "=sourceCode",
+              "value": "def calculate_total(price, quantity):\n    return price * quantity",
+              "type": "string"
+            },
+            {
+              "id": "56efa9ac-41d7-4023-a157-8d98c6161109",
+              "name": "=documentation",
+              "value": "## calculate_total()\n\nCalculates the total purchase cost.\n\nParameters:\n- price: The purchase price.\n- quantity: The number of items.\n\nReturns:\n- The total purchase cost.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d0ea2628-4e02-4744-a931-156252652460",
+      "name": "Prepare Audit Input"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/audit",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  projectName: $json.projectName,\n  sourceCode: $json.sourceCode,\n  documentation: $json.documentation\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "26fcb0bc-bed1-4952-b7fb-8a8c54c4f1e4",
+      "name": "Run Python Audit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  model: \"openai/gpt-oss-120b\",\n  temperature: 0.2,\n  response_format: {\n    type: \"json_object\"\n  },\n  messages: [\n    {\n      role: \"system\",\n      content: `You are a technical documentation auditor.\n\nAnalyze the supplied source code, documentation, and static analysis findings.\n\nReturn ONLY a valid JSON object with this exact structure:\n\n{\n  \"summary\": \"A short overall explanation of the audit.\",\n  \"issues_explained\": [\n    {\n      \"finding_number\": 1,\n      \"title\": \"Short issue title\",\n      \"explanation\": \"Explain the problem clearly.\",\n      \"impact\": \"Explain why this matters.\"\n    }\n  ],\n  \"suggested_corrections\": [\n    {\n      \"finding_number\": 1,\n      \"section\": \"Documentation section to correct\",\n      \"current_problem\": \"What is currently wrong.\",\n      \"suggestion\": \"The proposed corrected documentation.\"\n    }\n  ],\n  \"overall_assessment\": \"A short conclusion.\"\n}\n\nRules:\n- Use source code as the ground truth.\n- Explain only issues supported by the supplied evidence.\n- Never invent functionality or parameters.\n- Do not modify source code.\n- Make explanations understandable to non-technical users.\n- If no findings exist, return empty arrays for issues_explained and suggested_corrections.\n- Return valid JSON only.`\n    },\n    {\n      role: \"user\",\n      content: JSON.stringify({\n        project: $json.project,\n        overview: $json.overview,\n        findings: $json.findings,\n        sourceCode: $json.llm_context.sourceCode,\n        documentation: $json.llm_context.documentation\n      })\n    }\n  ]\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "017567de-e851-4337-a8d4-070346882640",
+      "name": "Generate AI Analysis",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FGX1AEFAS4oP8R1J",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $input.first().json;\n\nconst content = response.choices?.[0]?.message?.content;\n\nif (!content) {\n    throw new Error(\"Groq returned an empty response.\");\n}\n\nlet aiReport;\n\ntry {\n    aiReport = JSON.parse(content);\n} catch (error) {\n    throw new Error(\"Groq returned invalid JSON: \" + error.message);\n}\n\nconst originalReport = $('Structure Audit Results').first().json;\n\nreturn [{\n    json: {\n        project: originalReport.project,\n        overview: originalReport.overview,\n        findings: originalReport.findings,\n        status: originalReport.status,\n        ai_analysis: aiReport\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        272
+      ],
+      "id": "a4f89e87-15a2-4925-bcd3-193c77c31f17",
+      "name": "Parse AI report"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst result = $input.first().json;\nconst original = $('Prepare Audit Input').first().json;\n\nconst findings = result.comparison?.findings ?? [];\nconst summary = result.summary ?? {};\n\nconst report = {\n    project: result.project?.name ?? \"Unnamed Project\",\n\n    overview: {\n        sourceFunctions: summary.source_functions ?? 0,\n        documentedFunctions: summary.documented_functions ?? 0,\n        totalFindings: summary.total_findings ?? 0,\n        errors: summary.errors ?? 0,\n        warnings: summary.warnings ?? 0\n    },\n\n    findings: findings.map((finding, index) => ({\n        number: index + 1,\n        category: finding.category,\n        severity: finding.severity,\n        function: finding.function,\n        parameter: finding.parameter ?? null,\n        message: finding.message,\n        documentationLine: finding.documentation_line,\n        sourceLine: finding.source_line\n    })),\n\n    status: findings.length === 0\n        ? \"No documentation issues detected\"\n        : `${findings.length} documentation issue(s) detected`,\n\n    llm_context: {\n        sourceCode: original.sourceCode,\n        documentation: original.documentation\n    }\n};\n\nreturn [{ json: report }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "a50ae26d-21c7-481b-9b28-28f6764d9c58",
+      "name": "Structure Audit Results"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst report = $input.first().json;\n\nconst overview = report.overview;\nconst ai = report.ai_analysis;\n\nlet markdown = `# Documentation Audit Report\n\n**Project:** ${report.project}\n\n**Status:** ${report.status}\n\n---\n\n## 1. Audit Overview\n\n| Metric | Result |\n|---|---:|\n| Source functions | ${overview.sourceFunctions} |\n| Documented functions | ${overview.documentedFunctions} |\n| Total findings | ${overview.totalFindings} |\n| Errors | ${overview.errors} |\n| Warnings | ${overview.warnings} |\n\n---\n\n## 2. Detected Issues\n\n`;\n\nif (report.findings.length === 0) {\n    markdown += \"No documentation issues were detected.\\n\\n\";\n} else {\n    for (const finding of report.findings) {\n        markdown += `### Issue ${finding.number}: ${finding.category.replace(/_/g, \" \").replace(/\\b\\w/g, char => char.toUpperCase())}\n\n- **Severity:** ${finding.severity}\n- **Function:** \\`${finding.function}\\`\n- **Parameter:** ${finding.parameter ?? \"N/A\"}\n- **Message:** ${finding.message}\n\n`;\n    }\n}\n\nmarkdown += `---\n\n## 3. AI Analysis\n\n### Summary\n\n${ai.summary}\n\n`;\n\nfor (const issue of ai.issues_explained ?? []) {\n    markdown += `### ${issue.finding_number}. ${issue.title}\n\n**Explanation:** ${issue.explanation}\n\n**Impact:** ${issue.impact}\n\n`;\n}\n\nmarkdown += `---\n\n## 4. Suggested Corrections\n\n`;\n\nfor (const correction of ai.suggested_corrections ?? []) {\n    markdown += `### Finding ${correction.finding_number}: ${correction.section}\n\n**Current problem:**\n\n${correction.current_problem}\n\n**Suggested correction:**\n\n${correction.suggestion}\n\n`;\n}\n\nmarkdown += `---\n\n## 5. Overall Assessment\n\n${ai.overall_assessment}\n\n---\n\n*Generated automatically by Documentation Auditor.*\n`;\n\nreturn [{\n    json: {\n        project: report.project,\n        reportMarkdown: markdown,\n        reportStatus: report.status\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        272
+      ],
+      "id": "e4e058d4-51ec-4565-ab9e-6edfe272387f",
+      "name": "Generate Audit Report"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst report = $input.first().json;\n\nconst fileName = \"documentation-audit-report.md\";\n\nconst binaryData = await this.helpers.prepareBinaryData(\n    Buffer.from(report.reportMarkdown, \"utf8\"),\n    fileName,\n    \"text/markdown\"\n);\n\nreturn [{\n    json: {\n        project: report.project,\n        fileName: fileName,\n        reportStatus: report.reportStatus\n    },\n    binary: {\n        data: binaryData\n    }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        272
+      ],
+      "id": "fa9abdc9-059b-4632-86e3-f8fc1e0be109",
+      "name": "Prepare Report File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audit Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Audit Input": {
+      "main": [
+        [
+          {
+            "node": "Run Python Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Python Audit": {
+      "main": [
+        [
+          {
+            "node": "Structure Audit Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Parse AI report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure Audit Results": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI report": {
+      "main": [
+        [
+          {
+            "node": "Generate Audit Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Audit Report": {
+      "main": [
+        [
+          {
+            "node": "Prepare Report File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "1e1b0a22-9649-4d4b-82c6-97d31bf7b3c0",
+  "meta": {
+    "instanceId": "fcc83cb3ad445fc5556b39181e8e67bf7b994c1bfd255a5b4c6d51aa80bd08fc"
+  },
+  "nodeGroups": [],
+  "id": "RrLoYv0fthkSTCr4",
+  "tags": []
+}
