@@ -2,17 +2,17 @@
 
 The Documentation Auditor uses n8n to connect the Python analyzer with an AI model and automate the documentation review process.
 
-The workflow receives Python source code and its Markdown documentation, sends them for analysis, processes the results, and generates a downloadable report.
+The workflow receives Python source code and its Markdown documentation, analyzes them, and generates a downloadable audit report.
 
 ## Workflow Process
 
 The workflow consists of eight nodes:
 
-### 1. Start Audit
+### 1. When clicking ‘Execute workflow’
 
 **Node:** Manual Trigger
 
-Starts the workflow when the user executes it manually in n8n.
+Starts the workflow when the user runs it manually in n8n.
 
 ### 2. Prepare Audit Input
 
@@ -28,13 +28,13 @@ Prepares the information required for the audit:
 
 **Node:** HTTP Request
 
-Sends the input to the Python API, which analyzes the source code and documentation and returns the comparison results.
+Sends the input to the Python API. The API analyzes the source code and documentation, then returns the comparison results.
 
 ### 4. Structure Audit Results
 
 **Node:** Code
 
-Organizes the API response into a consistent structure that can be used by the following nodes.
+Organizes the API response into a consistent structure for the following steps.
 
 ### 5. Generate AI Analysis
 
@@ -42,7 +42,7 @@ Organizes the API response into a consistent structure that can be used by the f
 
 Sends the audit findings to the Groq API.
 
-The AI model explains the detected issues and suggests possible corrections. It uses the analyzer's findings as its reference rather than independently changing the source code.
+The AI model explains the detected issues and suggests possible corrections. It uses the analyzer's findings as its reference and does not modify the source code.
 
 ### 6. Parse AI Report
 
@@ -83,3 +83,9 @@ The workflow depends on:
 - An active n8n instance.
 
 The Python API must remain running while the workflow is being executed so that n8n can communicate with it.
+
+## Workflow File
+
+The exported n8n workflow is available here:
+
+[Documentation Auditor.json](../Documentation%20Auditor.json)
